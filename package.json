@@ -1,0 +1,25 @@
+{
+  "name": "mechaseance",
+  "version": "0.1.0",
+  "private": false,
+  "type": "module",
+  "license": "MIT",
+  "description": "Turn dead drawings into living machines — image-to-kinematics laboratory for planar four-bar and slider-crank mechanisms.",
+  "scripts": {
+    "test:kinematics": "node tests/run_kinematics_tests.mjs",
+    "test:oracle": "python3 tests/reference_oracle.py",
+    "test:all": "node tests/run_kinematics_tests.mjs && python3 tests/reference_oracle.py",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "eslint src tests"
+  },
+  "devDependencies": {
+    "eslint": "^9.15.0",
+    "fast-check": "^3.23.1",
+    "playwright": "^1.49.0",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.3",
+    "vitest": "^2.1.8"
+  }
+}

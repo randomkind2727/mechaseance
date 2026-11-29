@@ -1,0 +1,113 @@
+[
+  {
+    "id": "pumpjack",
+    "name": "Pumpjack Four-Bar (Sample)",
+    "type": "four_bar",
+    "image": "sample_pumpjack.png",
+    "imageWidth": 800,
+    "imageHeight": 520,
+    "unit": "m",
+    "groundRealLength": 5.2,
+    "points": {
+      "O2": {
+        "x": 185,
+        "y": 345
+      },
+      "A": {
+        "x": 262.57,
+        "y": 245.71
+      },
+      "B": {
+        "x": 568.98,
+        "y": 107.84
+      },
+      "O4": {
+        "x": 549,
+        "y": 345
+      }
+    },
+    "params": {
+      "a": 1.8,
+      "b": 4.8,
+      "c": 3.4,
+      "d": 5.2
+    },
+    "branch": 1,
+    "initialThetaDeg": 52
+  },
+  {
+    "id": "wiper",
+    "name": "Crank-Rocker Wiper (Sample)",
+    "type": "four_bar",
+    "image": "sample_wiper.png",
+    "imageWidth": 800,
+    "imageHeight": 520,
+    "unit": "mm",
+    "groundRealLength": 460,
+    "points": {
+      "O2": {
+        "x": 195,
+        "y": 330
+      },
+      "A": {
+        "x": 277.74,
+        "y": 265.36
+      },
+      "B": {
+        "x": 557.58,
+        "y": 120.74
+      },
+      "O4": {
+        "x": 540,
+        "y": 330
+      }
+    },
+    "params": {
+      "a": 140,
+      "b": 420,
+      "c": 280,
+      "d": 460
+    },
+    "branch": 1,
+    "initialThetaDeg": 38
+  },
+  {
+    "id": "piston",
+    "name": "Slider-Crank Piston (Sample)",
+    "type": "slider_crank",
+    "image": "sample_piston.png",
+    "imageWidth": 800,
+    "imageHeight": 520,
+    "unit": "mm",
+    "crankRealLength": 160,
+    "points": {
+      "O": {
+        "x": 200.0,
+        "y": 290.0
+      },
+      "A": {
+        "x": 279.2,
+        "y": 210.8
+      },
+      "B": {
+        "x": 590.01,
+        "y": 262.0
+      },
+      "S1": {
+        "x": 150.0,
+        "y": 262.0
+      },
+      "S2": {
+        "x": 690.0,
+        "y": 262.0
+      }
+    },
+    "params": {
+      "r": 160,
+      "L": 450,
+      "offset": 40
+    },
+    "branch": 1,
+    "initialThetaDeg": 45
+  }
+]
