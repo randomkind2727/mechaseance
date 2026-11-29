@@ -304,8 +304,12 @@
     text-align: right;
   }
 
+  /* Grid column placement */
+  .stage-panel { grid-column: 1; grid-row: 1; }
+  .chart-panel { grid-column: 1; grid-row: 2; }
   /* Right Inspector */
   .inspector {
+    grid-column: 2;
     grid-row: 1 / span 2;
   }
   .tab-bar {
@@ -354,10 +358,9 @@
     padding: 8px 10px;
   }
   .stat-label {
-    font-size: 0.72rem;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--text-dim);
+    font-size: 0.74rem;
+    letter-spacing: 0.03em;
+    color: var(--text-muted);
   }
   .stat-value {
     font-family: var(--font-mono);
@@ -498,7 +501,7 @@
       grid-template-rows: auto;
       padding: 10px;
     }
-    .inspector { grid-row: auto; }
+    .stage-panel, .chart-panel, .inspector { grid-column: auto; grid-row: auto; }
     .stage-wrap { height: 340px; }
     .tab-body { max-height: none; }
   }
@@ -537,7 +540,7 @@
 
 <main class="workspace">
   <!-- LEFT / CENTER: Drafting Stage -->
-  <section class="panel" aria-label="Mechanism drafting table">
+  <section class="panel stage-panel" aria-label="Mechanism drafting table">
     <div class="panel-header">
       <div class="sample-bar" role="group" aria-label="Sample fixtures">
         <span class="panel-title">Samples:</span>
