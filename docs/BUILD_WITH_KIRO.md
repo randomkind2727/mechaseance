@@ -23,7 +23,7 @@
   Exit Code: 0
   ```
   A `Stop` hook `oracle-before-stop` (`npm run test:all`) is also installed in `.kiro/hooks/`.
-- **Custom Agent Invoked:** `@kinematics-reviewer` (definition: `.kiro/agents/kinematics-reviewer.md`) — ran a full audit of `src/engine/fourBar.mjs`, `src/engine/sliderCrank.mjs`, `src/engine/autopsy.mjs` with 6 verified findings; fixes implemented and re-verified (§5). Fix commit: `d358813` (2026-12-04) — the diary is part of that commit, so the hash is recorded by the follow-up `docs:` commit that resolves the self-reference.
+- **Custom Agent Invoked:** `@kinematics-reviewer` (definition: `.kiro/agents/kinematics-reviewer.md`) — ran a full audit of `src/engine/fourBar.mjs`, `src/engine/sliderCrank.mjs`, `src/engine/autopsy.mjs` with 6 verified findings; fixes implemented and re-verified (§5). Fix commit: `013828f` (2026-12-04) — cache-busting, robust piston wait, and full verification chain.
 - **MCP / Powers Used:** none (Playwright E2E + screenshots were run via local CLI, not Playwright MCP)
 
 ## 2. Verified Coordinator & Numerical Audit Log (Gemini — 2026-11-30)
