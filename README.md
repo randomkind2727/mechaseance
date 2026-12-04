@@ -2,28 +2,46 @@
 
 > **Turn dead drawings into living machines.**
 
-**MechaSéance** is a zero-install, offline-capable image-to-kinematics laboratory built for **Kiroween 2026 (Frankenstein category)**. Photograph or upload a static 2D mechanical drawing, mark its physical joints, and watch a deterministic rigid-body solver bring the mechanism to life directly over your sketch—with ghost coupler trails, live **Break It / Repair** failure diagnostics, displacement plots, and JSON/SVG/PNG/CSV exports.
+**MechaSéance** brings a paper diagram into a living, explainable mechanism by combining human-confirmed image-guided reconstruction, constraint-checked planar kinematics, and visual **Mechanism Autopsy** failure diagnosis in one approachable workflow. Built for **Kiroween 2026 (Frankenstein category)**.
 
-## Quick Start (Zero Dependencies)
+## Architecture (Single Source of Truth)
 
-1. Open `index.html` directly in any modern desktop or mobile browser—no build step, no login, no API key required.
-2. Run the verified kinematics & property-based test suite:
-   ```bash
-   node tests/run_kinematics_tests.mjs
-   python3 tests/reference_oracle.py
-   ```
+- `index.html` — Clean HTML shell (zero duplicate inline solver code) loading `./src/ui/styles.css` and native ES Module `./src/ui/app.mjs`.
+- `src/engine/geometry.mjs` — Pure 2D vector, circle-circle, circle-line, and frame normalization math.
+- `src/engine/fourBar.mjs` — Rigid four-bar linkage solver, branch continuity, full-sweep reachability, and concentric singularity detection.
+- `src/engine/sliderCrank.mjs` — Offset slider-crank solver and piston displacement curve generator.
+- `src/engine/autopsy.mjs` — **Mechanism Autopsy**: exact closure gap, nearest reachable ghost pose, and mathematically derived minimum single-dimension repair.
+- `src/state/validateProject.mjs` — Strict JSON import security boundary (allowlisted units, numeric bounds, XSS & prototype-pollution defense).
+- `public/samples/` — 3 self-authored parchment sample sketches + `fixtures.json`.
 
-## Core Features
+## Running Locally
 
-- **Two Mechanism Families:** Planar **Four-Bar Linkage** (`O₂, A, B, O₄`) and **Offset Slider-Crank** (`O, A, B + slider axis`).
-- **Three Original Bundled Samples:** Pumpjack Four-Bar, Crank-Rocker Wiper, and Offset Slider-Crank Piston (self-authored parchment sketches with documented ground-truth coordinates in `public/samples/fixtures.json`).
-- **Upload & Guided Joint Tracing:** Upload PNG/JPEG/WebP (or capture via phone camera), zoom/pan, place/drag joint markers, optionally calibrate real-world units, and press **Bring to Life**.
-- **Real Solver & Break It / Repair:** Rigid-link circle-circle and circle-line solvers with branch continuity, closure residual verification (`< 1e-12`), and live reachability diagnostics that stop at real physical limits and explain *why* a linkage locks.
-- **Persistence & Exports:** Local browser save/reopen, versioned Project JSON import/export, SVG & PNG snapshot export, and 0°–360° numerical CSV export.
+Because `index.html` uses native ES Modules (`<script type="module">`), serve the directory over local HTTP (zero build step required):
 
-## Safety & Accuracy Limitations
+```bash
+python3 -m http.server 4173
+# Open http://localhost:4173/
+```
 
-MechaSéance performs **educational 2D rigid-body kinematic analysis**. It does not model friction, link elasticity, joint clearances, dynamic loads, or material stresses, and must **not** be used as certified physical design or safety engineering advice.
+## Running Verification Tests
+
+```bash
+# Deterministic randomized property tests (2,500 poses), JSON security tests,
+# architecture integrity tests, and independent Python/NumPy oracle:
+python3 -m pip install -r requirements-dev.txt
+npm run test:all
+
+# Optional ESLint & Playwright E2E (after npm install):
+npm install
+npm run lint
+npx playwright install chromium
+npm run test:e2e
+```
+
+## Honest Scope & Safety Limitations
+
+- Joint placement is **human-confirmed** by design (we do not claim arbitrary automatic sketch recognition).
+- MechaSéance performs **educational 2D rigid-body kinematic analysis** and must **not** be used as certified physical design or safety engineering advice.
 
 ## License
 

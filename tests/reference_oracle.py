@@ -2,22 +2,24 @@
 Independent Python/NumPy Reference Oracle for MechaSéance Kinematics.
 Independently solves Four-Bar and Slider-Crank using law of cosines / quadratic formula
 and compares every pose against the Node.js engine output to < 1e-9.
+Portable across any machine/checkout using Path(__file__).resolve().parents[1].
 """
 import json
 import math
+from pathlib import Path
 import subprocess
-import sys
 import numpy as np
 
+REPO_ROOT = Path(__file__).resolve().parents[1]
+
 def py_four_bar(a, b, c, d, theta, branch=1):
-    O2 = np.array([0.0, 0.0])
     O4 = np.array([d, 0.0])
     A = np.array([a * math.cos(theta), a * math.sin(theta)])
     v = O4 - A
     dist_AO4 = np.linalg.norm(v)
     if dist_AO4 > b + c + 1e-10 or dist_AO4 < abs(b - c) - 1e-10 or dist_AO4 < 1e-10:
         return None
-    cos_alpha = np.clip((b*b + dist_AO4*dist_AO4 - c*c) / (2.0 * b * dist_AO4), -1.0, 1.0)
+    cos_alpha = np.clip((b * b + dist_AO4 * dist_AO4 - c * c) / (2.0 * b * dist_AO4), -1.0, 1.0)
     alpha = math.acos(cos_alpha)
     base_angle = math.atan2(v[1], v[0])
     ang = base_angle + branch * alpha
@@ -28,7 +30,7 @@ def py_slider_crank(r, L, offset, theta, branch=1):
     Ax = r * math.cos(theta)
     Ay = r * math.sin(theta)
     dy = offset - Ay
-    disc = L*L - dy*dy
+    disc = L * L - dy * dy
     if disc < -1e-10:
         return None
     dx = math.sqrt(max(0.0, disc))
@@ -38,7 +40,6 @@ def py_slider_crank(r, L, offset, theta, branch=1):
 def main():
     rng = np.random.default_rng(20261130)
     cases_4b = []
-    # Include the 2 bundled four-bar fixtures + 100 random feasible cases
     fixtures_4b = [
         {"name": "pumpjack", "a": 1.8, "b": 4.8, "c": 3.4, "d": 5.2, "branch": 1},
         {"name": "wiper_crank_rocker", "a": 1.4, "b": 4.2, "c": 2.8, "d": 4.6, "branch": 1},
@@ -58,7 +59,6 @@ def main():
             cases_4b.append({"a": a, "b": b, "c": c, "d": d, "theta": theta, "branch": branch})
 
     cases_sc = []
-    # Bundled piston fixture + random cases
     for deg in range(0, 360, 15):
         cases_sc.append({"r": 1.6, "L": 4.5, "offset": 0.4, "theta": math.radians(deg), "branch": 1})
     while len(cases_sc) < 120:
@@ -87,7 +87,7 @@ def main():
         input=json.dumps({"cases_4b": cases_4b, "cases_sc": cases_sc}),
         text=True,
         capture_output=True,
-        cwd="/working_dir/c_ec29a6a29b6a004b/artifacts/file_generation/ttl=63d/intermediate/mechaseance",
+        cwd=str(REPO_ROOT),
         check=True,
     )
     js_res = json.loads(proc.stdout)
@@ -118,6 +118,7 @@ def main():
 
     print(json.dumps({
         "oracle": "Python/NumPy independent law-of-cosines & quadratic solver",
+        "repoRoot": str(REPO_ROOT),
         "fourBarCasesMatched": len(cases_4b),
         "maxFourBarDiff": max_err_4b,
         "sliderCrankCasesMatched": len(cases_sc),
