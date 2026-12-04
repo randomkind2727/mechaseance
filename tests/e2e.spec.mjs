@@ -8,6 +8,8 @@ import { test, expect } from '@playwright/test';
 import path from 'node:path';
 
 const APP_URL = process.env.MECHASEANCE_URL || 'http://127.0.0.1:4173/';
+const BASE_URL = APP_URL.replace(/\?.*$/, '');
+const APP_URL_WITH_CACHE_BUST = `${BASE_URL}?v=${Date.now()}`;
 
 test.describe('MechaSéance Core E2E (Desktop 1440x900)', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
@@ -16,7 +18,7 @@ test.describe('MechaSéance Core E2E (Desktop 1440x900)', () => {
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
 
-    await page.goto(APP_URL);
+    await page.goto(APP_URL_WITH_CACHE_BUST);
     await expect(page.locator('#statusLabel')).toContainText('SOLVED');
 
     // Break It -> verify real blockage + Autopsy card
@@ -57,7 +59,7 @@ test.describe('MechaSéance Core E2E (Desktop 1440x900)', () => {
   });
 
   test('Upload sample sketch, click 4 joints, and Bring to Life', async ({ page }) => {
-    await page.goto(APP_URL);
+    await page.goto(APP_URL_WITH_CACHE_BUST);
     const sampleImg = path.resolve('public/samples/sample_wiper.png');
     await page.setInputFiles('#sketchUploadInput', sampleImg);
     await expect(page.locator('#traceBanner')).toHaveClass(/open/);
@@ -80,7 +82,7 @@ test.describe('MechaSéance Mobile & Reduced Motion (390x844)', () => {
   test.use({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
 
   test('Renders with zero horizontal overflow and respects prefers-reduced-motion', async ({ page }) => {
-    await page.goto(APP_URL);
+    await page.goto(APP_URL_WITH_CACHE_BUST);
     await expect(page.locator('#statusLabel')).toContainText('SOLVED');
     await expect(page.locator('#chkReducedMotion')).toBeChecked();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
