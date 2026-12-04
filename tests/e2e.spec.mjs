@@ -37,7 +37,12 @@ test.describe('MechaSéance Core E2E (Desktop 1440x900)', () => {
 
     // Switch to Slider-Crank Piston
     await page.click('#btnSamplePiston');
-    await expect(page.locator('#chartTitle')).toContainText('Piston Displacement');
+    await page.waitForSelector('#chartTitle', { timeout: 10000 });
+    await page.waitForTimeout(1000); // wait for render
+    const chartTitle = await page.locator('#chartTitle').textContent();
+    if (!chartTitle.includes('Piston Displacement')) {
+      throw new Error(`Expected piston chart but got: ${chartTitle}`);
+    }
 
     // Save & Reopen persistence
     await page.click('#btnSaveLocal');
