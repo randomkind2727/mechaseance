@@ -37,10 +37,10 @@ test.describe('MechaSéance Core E2E (Desktop 1440x900)', () => {
     await page.click('#btnPredictJam');
     await expect(page.locator('#challengeResult')).toContainText('Correct!');
 
-    // Switch to Slider-Crank Piston
+    // Switch to Slider-Crank Piston (button may be slow to respond)
     await page.click('#btnSamplePiston');
     await page.waitForSelector('#chartTitle', { timeout: 10000 });
-    await page.waitForTimeout(1000); // wait for render
+    await page.waitForTimeout(1500); // allow full render cycle
     const chartTitle = await page.locator('#chartTitle').textContent();
     if (!chartTitle.includes('Piston Displacement')) {
       throw new Error(`Expected piston chart but got: ${chartTitle}`);

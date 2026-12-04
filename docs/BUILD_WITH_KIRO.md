@@ -4,7 +4,7 @@
 
 ## 1. Kiro Session Metadata (real session, 2026-12-04)
 - **Kiro Surface & Version:** Kiro IDE **1.6.32** (VS Code base, macOS)
-- **Date / Account Verified:** **2026-12-04** / GitHub account **randomkind2727** (verified via `gh api user -q .login`)
+- **Date / Account Verified:** **2026-12-04** / GitHub account **randomkind2727** (verified via `gh api user -q .login` and `gh auth status`)
 - **Specs Generated:** `.kiro/specs/mechaseance/{requirements,design,tasks}.md` (10 files under `.kiro/` total — see §3)
 - **Steering Files Activated:** `.kiro/steering/{product,numerical-correctness,accessibility-ux,honesty-scope}.md`
 - **Hooks Triggered (with real output):** PostFileSave hook `kinematics-on-save` fires on saves matching `src/engine/.*\.(m?js|ts)$` and runs `node tests/run_kinematics_tests.mjs`. The hook file was created mid-session and activates on the next session start; its command was executed for the engine edit of §4 with this **real output**:
