@@ -525,8 +525,12 @@ function renderChart() {
 
   if (state.reachability?.blockedIntervals) {
     for (const [sDeg, eDeg] of state.reachability.blockedIntervals) {
-      const x1 = xOf(sDeg), x2 = xOf(eDeg);
-      html += `<rect x="${x1.toFixed(1)}" y="${padT}" width="${Math.max(1, x2 - x1).toFixed(1)}" height="${plotH}" fill="rgba(239,68,68,0.18)"/>`;
+      // Wrapped intervals can carry a negative start / >360 end; clip to plot range
+      const x1 = xOf(Math.max(0, sDeg));
+      const x2 = xOf(Math.min(360, eDeg));
+      if (x2 > x1) {
+        html += `<rect x="${x1.toFixed(1)}" y="${padT}" width="${Math.max(1, x2 - x1).toFixed(1)}" height="${plotH}" fill="rgba(239,68,68,0.18)"/>`;
+      }
     }
   }
 
@@ -781,7 +785,7 @@ function bringTraceToLife() {
   const unit = calLen > 0 ? el.calUnitSelect.value : 'units';
 
   if (state.traceType === 'four_bar' && pts.length === 4) {
-    const [O2, A, B, O4] = pts;
+    const [O2, , , O4] = pts;
     const dPx = Math.hypot(O4.x - O2.x, O4.y - O2.y);
     if (dPx < 4) { showToast('O₂ and O₄ are too close — place distinct pivots.'); return; }
     const realD = calLen > 0 ? calLen : Number((dPx / 70).toFixed(2));

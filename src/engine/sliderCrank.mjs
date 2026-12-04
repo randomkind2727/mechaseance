@@ -13,7 +13,7 @@
  *   branch = -1 (slider on -x side of crank pin A)
  */
 
-import { EPS, dist, intersectCircleLine, normalizeAngle, radToDeg } from './geometry.mjs';
+import { EPS, dist, intersectCircleLine, normalizeAngle, radToDeg, buildAngularIntervals, formatDegInterval } from './geometry.mjs';
 
 export function validateSliderCrankParams(params) {
   const { r, L, offset = 0 } = params || {};
@@ -75,14 +75,17 @@ export function solveSliderCrankPose(params, theta, branch = 1) {
   const dx = B.x - A.x;
   let velocityRatio = null;
   let velocitySingular = false;
-  if (Math.abs(dx) > 1e-4) {
+  // Scale-relative guard: |dx| must be non-negligible RELATIVE to the mechanism
+  // (an absolute 1e-4 threshold flags every pose of a sub-unit mechanism singular)
+  const velScale = Math.max(r, L, Math.abs(offset));
+  if (Math.abs(dx) > 1e-4 * velScale) {
     velocityRatio = -r * Math.sin(theta) - (r * Math.cos(theta) * (A.y - offset)) / dx;
   } else {
     velocitySingular = true;
   }
 
   // Closure residual verification
-  const scaleRef = Math.max(1, r, L, Math.abs(offset));
+  const scaleRef = velScale;
   const residuals = {
     rOA: Math.abs(dist(A, O) - r),
     rAB: Math.abs(dist(B, A) - L),
@@ -148,20 +151,7 @@ export function analyzeSliderCrankReachability(params, branch = 1, samples = 360
   const pose270 = solveSliderCrankPose(params, (3 * Math.PI) / 2, branch);
   const allSweptValid = validCount === samples && pose90.valid && pose270.valid;
 
-  const reachableIntervals = [];
-  const blockedIntervals = [];
-  let curStart = 0;
-  let curState = validFlags[0];
-  for (let i = 1; i <= samples; i++) {
-    const state = i < samples ? validFlags[i] : !curState;
-    if (state !== curState) {
-      const seg = [(curStart * 360) / samples, (i * 360) / samples];
-      if (curState) reachableIntervals.push(seg);
-      else blockedIntervals.push(seg);
-      curStart = i;
-      curState = state;
-    }
-  }
+  const { reachableIntervals, blockedIntervals } = buildAngularIntervals(validFlags, samples);
 
   let classification = 'limited_crank';
   let diagnostic = '';
@@ -175,7 +165,7 @@ export function analyzeSliderCrankReachability(params, branch = 1, samples = 360
     diagnostic = `No reachable poses exist: connecting rod (${L.toFixed(2)}) cannot reach the slider track.`;
   } else {
     const blockedStr = blockedIntervals
-      .map(([sDeg, eDeg]) => `${sDeg.toFixed(0)}°–${eDeg.toFixed(0)}°`)
+      .map(formatDegInterval)
       .join(', ');
     diagnostic = `Crank cannot complete a full turn (requires L ≥ r + |offset| = ${(r + Math.abs(offset)).toFixed(2)}). Blocked interval: ${blockedStr}.`;
   }

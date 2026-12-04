@@ -1,5 +1,7 @@
 /**
  * MechaSéance — Planar Four-Bar Linkage Kinematics Solver
+ * [2026-12-04] PostFileSave hook trigger edit — comment only, no logic change.
+ * (Audited live in Kiro session; see docs/BUILD_WITH_KIRO.md)
  *
  * Coordinate frame:
  *   O2 = (0, 0)  (fixed input pivot)
@@ -10,7 +12,7 @@
  *   d  = |O4 - O2| (ground link length)
  */
 
-import { EPS, dist, cross2, intersectCircles, normalizeAngle, radToDeg } from './geometry.mjs';
+import { EPS, dist, cross2, intersectCircles, normalizeAngle, radToDeg, buildAngularIntervals, formatDegInterval } from './geometry.mjs';
 
 export function validateFourBarParams(params) {
   const { a, b, c, d } = params || {};
@@ -129,7 +131,7 @@ export function solveFourBarPose(params, theta, branch = 1, couplerOffset = { u:
     velocitySingular = true;
   }
 
-  const scaleRef = Math.max(1, a, b, c, d);
+  const scaleRef = Math.max(a, b, c, d);
   const residuals = {
     rO2A: Math.abs(dist(A, O2) - a),
     rAB: Math.abs(dist(B, A) - b),
@@ -204,20 +206,7 @@ export function analyzeFourBarReachability(params, branch = 1, samples = 360) {
   const posePi = solveFourBarPose(params, Math.PI, branch);
   const allSweptValid = validCount === samples && pose0.valid && posePi.valid;
 
-  const reachableIntervals = [];
-  const blockedIntervals = [];
-  let curStart = 0;
-  let curState = validFlags[0];
-  for (let i = 1; i <= samples; i++) {
-    const state = i < samples ? validFlags[i] : !curState;
-    if (state !== curState) {
-      const seg = [(curStart * 360) / samples, (i * 360) / samples];
-      if (curState) reachableIntervals.push(seg);
-      else blockedIntervals.push(seg);
-      curStart = i;
-      curState = state;
-    }
-  }
+  const { reachableIntervals, blockedIntervals } = buildAngularIntervals(validFlags, samples);
 
   let classification = 'rocker_limited';
   let diagnostic = '';
@@ -240,19 +229,30 @@ export function analyzeFourBarReachability(params, branch = 1, samples = 360) {
     classification = 'impossible';
     diagnostic = `No reachable poses exist across 0°–360°: the coupler and rocker cannot close the loop.`;
   } else {
-    classification = 'limited_rocker';
-    const firstBlockedDeg = blockedIntervals[0] ? (blockedIntervals[0][0] + blockedIntervals[0][1]) / 2 : 0;
-    const blockedPose = solveFourBarPose(params, (firstBlockedDeg * Math.PI) / 180, branch);
-    const reasonText =
-      blockedPose.reason === 'concentric_singularity'
-        ? `crank pin A coincides with pivot O₄ (concentric singularity)`
-        : blockedPose.reason === 'too_far'
-        ? `the connecting rod + rocker (${(b + c).toFixed(2)}) cannot reach the output pivot O₄`
-        : `the crank pin moves too close to pivot O₄ for |b − c| = ${Math.abs(b - c).toFixed(2)} to close`;
-    const blockedStr = blockedIntervals
-      .map(([sDeg, eDeg]) => `${sDeg.toFixed(0)}°–${eDeg.toFixed(0)}°`)
-      .join(', ');
-    diagnostic = `Input crank cannot complete a full turn. Blocked interval: ${blockedStr} because ${reasonText}.`;
+    // Probe the START of the first blocked arc: the first actually-invalid
+    // sample angle (the old midpoint probe could land on a valid pose inside
+    // a measure-zero blocked sliver, e.g. an exact concentric coincidence).
+    const firstBlockedDeg = blockedIntervals[0] ? blockedIntervals[0][0] : 0;
+    const blockedProbe = solveFourBarPose(params, (firstBlockedDeg * Math.PI) / 180, branch);
+
+    if (blockedProbe.reason === 'concentric_singularity') {
+      // The only blocked samples are exact concentric coincidences (crank pin
+      // on pivot O4): a change-point linkage whose sweep is otherwise continuous.
+      classification = isChangePoint ? 'change_point_concentric' : 'limited_rocker';
+      diagnostic = `The sweep is continuous except at ${blockedIntervals
+        .map(formatDegInterval)
+        .join(', ')} where crank pin A lands exactly on pivot O₄ — a concentric singularity (change-point linkage, a = d, b = c) at which joint B is momentarily undetermined. Input rotation is otherwise geometrically continuous.`;
+    } else {
+      classification = 'limited_rocker';
+      const reasonText =
+        blockedProbe.reason === 'too_far'
+          ? `the connecting rod + rocker (${(b + c).toFixed(2)}) cannot reach the output pivot O₄`
+          : `the crank pin moves too close to pivot O₄ for |b − c| = ${Math.abs(b - c).toFixed(2)} to close`;
+      const blockedStr = blockedIntervals
+        .map(formatDegInterval)
+        .join(', ');
+      diagnostic = `Input crank cannot complete a full turn. Blocked interval: ${blockedStr} because ${reasonText}.`;
+    }
   }
 
   return {

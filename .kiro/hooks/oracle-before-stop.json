@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Oracle Before Stop",
+      "trigger": "Stop",
+      "description": "Runs the full verification suite (kinematics, security, architecture, Python oracle) when the agent ends its turn.",
+      "action": {
+        "type": "command",
+        "command": "npm run test:all",
+        "timeout": 300
+      }
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Kinematics On Save",
+      "trigger": "PostFileSave",
+      "matcher": "src/engine/.*\\.(m?js|ts)$",
+      "description": "Runs the deterministic kinematics property-test suite whenever an engine source file is saved.",
+      "action": {
+        "type": "command",
+        "command": "node tests/run_kinematics_tests.mjs",
+        "timeout": 120
+      }
+    }
+  ]
+}

@@ -15,6 +15,17 @@ function angularDistDeg(a, b) {
   return diff;
 }
 
+// Scale-safe length formatting: 2 decimals at human scales, significant
+// digits for sub-unit mechanisms where toFixed(2) would render 0.00.
+function fmtLen(v) {
+  if (!Number.isFinite(v)) return '?';
+  return Math.abs(v) >= 0.05 ? v.toFixed(2) : v.toPrecision(3);
+}
+
+function roundScaled(v) {
+  return Number(v.toPrecision(4));
+}
+
 /**
  * Finds the nearest reachable angle and solved pose to thetaDeg.
  */
@@ -25,13 +36,16 @@ export function findNearestReachablePose(type, params, thetaDeg, branch, reachab
   let bestDeg = null;
   let bestDist = Infinity;
 
-  // Check endpoints of every reachable interval (inset slightly by 0.25° to avoid exact tangency noise)
+  // Check endpoints of every reachable interval (inset slightly by 0.25° to
+  // avoid exact tangency noise). Wrapped intervals may carry a negative
+  // start (e.g. [-5, 6]); normalize candidates into [0, 360).
   for (const [startDeg, endDeg] of reachability.reachableIntervals) {
+    const norm = (deg) => ((deg % 360) + 360) % 360;
     const candidates = [
-      (startDeg + 0.25) % 360,
-      (endDeg - 0.25 + 360) % 360,
-      startDeg % 360,
-      endDeg % 360,
+      norm(startDeg + 0.25),
+      norm(endDeg - 0.25),
+      norm(startDeg),
+      norm(endDeg),
     ];
     for (const cand of candidates) {
       const pose =
@@ -85,54 +99,104 @@ export function computeMechanismAutopsy(type, params, thetaDeg, branch, reachabi
     let gapLabel = '';
     if (distAO4 > b + c) {
       closureGap = distAO4 - (b + c);
-      gapLabel = `Over-extended by ${closureGap.toFixed(2)} ${unit} (|A−O₄| = ${distAO4.toFixed(2)} > b + c = ${(b + c).toFixed(2)})`;
+      gapLabel = `Over-extended by ${fmtLen(closureGap)} ${unit} (|A−O₄| = ${fmtLen(distAO4)} > b + c = ${fmtLen(b + c)})`;
     } else if (distAO4 < Math.abs(b - c)) {
       closureGap = Math.abs(b - c) - distAO4;
-      gapLabel = `Over-compressed by ${closureGap.toFixed(2)} ${unit} (|A−O₄| = ${distAO4.toFixed(2)} < |b − c| = ${Math.abs(b - c).toFixed(2)})`;
+      gapLabel = `Over-compressed by ${fmtLen(closureGap)} ${unit} (|A−O₄| = ${fmtLen(distAO4)} < |b − c| = ${fmtLen(Math.abs(b - c))})`;
     } else {
       const worstTooFar = Math.max(0, maxSpanAO4 - (b + c));
       const worstTooClose = Math.max(0, Math.abs(b - c) - minSpanAO4);
       closureGap = Math.max(worstTooFar, worstTooClose);
-      gapLabel =
-        worstTooFar >= worstTooClose
-          ? `Fails at θ₂ = 180° by ${worstTooFar.toFixed(2)} ${unit} (d + a = ${maxSpanAO4.toFixed(2)} > b + c = ${(b + c).toFixed(2)})`
-          : `Fails at θ₂ = 0° by ${worstTooClose.toFixed(2)} ${unit} (|b − c| = ${Math.abs(b - c).toFixed(2)} > |d − a| = ${minSpanAO4.toFixed(2)})`;
+      if (closureGap > 0) {
+        gapLabel =
+          worstTooFar >= worstTooClose
+            ? `Fails at θ₂ = 180° by ${fmtLen(worstTooFar)} ${unit} (d + a = ${fmtLen(maxSpanAO4)} > b + c = ${fmtLen(b + c)})`
+            : `Fails at θ₂ = 0° by ${fmtLen(worstTooClose)} ${unit} (|b − c| = ${fmtLen(Math.abs(b - c))} > |d − a| = ${fmtLen(minSpanAO4)})`;
+      } else {
+        // Zero dimensional gap but not full rotation: the blockage is an
+        // exact concentric singularity (crank pin A on pivot O₄), not a
+        // dimension that is too short or too long.
+        gapLabel = `No dimensional closure gap exists — the blockage is the concentric singularity at θ₂ = 0° where crank pin A lands exactly on pivot O₄ (change-point linkage, a = d, b = c), leaving joint B momentarily undetermined.`;
+      }
     }
 
     // Exact minimum single-dimension repair to guarantee full 360° crank rotation:
     // Need: b + c > d + a  AND  |b - c| < |d - a|
-    // Checking coupler b adjustment first (keeping a, c, d fixed):
-    // Valid interval for b is: (max(d + a - c, c - |d - a|), c + |d - a|)
-    const margin = Math.max(0.05, 0.03 * Math.max(a, b, c, d));
-    const bLower = Math.max(maxSpanAO4 - c, c - minSpanAO4);
-    const bUpper = c + minSpanAO4;
+    // Scale-relative margin (an absolute 0.05 floor overshoots sub-unit
+    // mechanisms by 5x their entire size).
+    const fbScale = Math.max(a, b, c, d);
+    const margin = Math.max(1e-6, 0.03 * fbScale);
     let minimumRepair = null;
 
-    if (bUpper - bLower > 2 * margin && bLower + margin > 0) {
-      const targetB = b <= bLower ? Number((bLower + margin).toFixed(2)) : Number((bUpper - margin).toFixed(2));
-      const delta = targetB - b;
-      minimumRepair = {
-        paramKey: 'b',
-        paramLabel: 'Coupler b',
-        currentVal: b,
-        repairedVal: targetB,
-        delta,
-        explanation: `${delta >= 0 ? 'Increase' : 'Decrease'} coupler b from ${b.toFixed(2)} to ${targetB.toFixed(2)} ${unit} (${delta >= 0 ? '+' : ''}${delta.toFixed(2)} ${unit}) so b + c > d + a and |b − c| < |d − a|.`,
-      };
+    const makeRepair = (paramKey, paramLabel, currentVal, targetVal, explanation) => ({
+      paramKey,
+      paramLabel,
+      currentVal,
+      repairedVal: roundScaled(targetVal),
+      delta: roundScaled(targetVal) - currentVal,
+      explanation,
+    });
+
+    // 1) Coupler b adjustment (keep a, c, d fixed):
+    //    valid b interval: (max(d + a - c, c - |d - a|), c + |d - a|)
+    const bLower = Math.max(maxSpanAO4 - c, c - minSpanAO4);
+    const bUpper = c + minSpanAO4;
+    const bWidth = bUpper - bLower;
+
+    if (bWidth > 0 && bUpper > 0) {
+      let targetB;
+      if (bWidth > 2 * margin) {
+        targetB = b <= bLower ? bLower + margin : bUpper - margin;
+      } else {
+        // Narrow but WORKABLE interval: old code discarded it whenever the
+        // width fell under 2 * margin, returning null repairs for mechanisms
+        // that a midpoint fix restores. Pick the interior midpoint instead.
+        targetB = (bLower + bUpper) / 2;
+      }
+      const repaired = roundScaled(targetB);
+      const delta = repaired - b;
+      minimumRepair = makeRepair(
+        'b',
+        'Coupler b',
+        b,
+        targetB,
+        `${delta >= 0 ? 'Increase' : 'Decrease'} coupler b from ${fmtLen(b)} to ${fmtLen(repaired)} ${unit} (${delta >= 0 ? '+' : ''}${fmtLen(delta)} ${unit}) so b + c > d + a and |b − c| < |d − a|.`
+      );
     } else {
-      // Fallback: shrink input crank a so a < min(b + c - d, d - |b - c|)
-      const aMax = Math.min(b + c - d, d - Math.abs(b - c));
-      if (aMax > margin * 2) {
-        const targetA = Number(Math.max(0.1, aMax - margin).toFixed(2));
-        const delta = targetA - a;
-        minimumRepair = {
-          paramKey: 'a',
-          paramLabel: 'Crank a',
-          currentVal: a,
-          repairedVal: targetA,
-          delta,
-          explanation: `Shorten crank a from ${a.toFixed(2)} to ${targetA.toFixed(2)} ${unit} (${delta.toFixed(2)} ${unit}) to restore full 360° crank rotation.`,
-        };
+      // 2) Rocker c adjustment (keep a, b, d fixed):
+      //    valid c interval: (max(d + a - b, b - |d - a|), b + |d - a|)
+      const cLower = Math.max(maxSpanAO4 - b, b - minSpanAO4);
+      const cUpper = b + minSpanAO4;
+      const cWidth = cUpper - cLower;
+      if (cWidth > 0 && cUpper > 0) {
+        const targetC =
+          cWidth > 2 * margin
+            ? c <= cLower
+              ? cLower + margin
+              : cUpper - margin
+            : (cLower + cUpper) / 2;
+        const repaired = roundScaled(targetC);
+        const delta = repaired - c;
+        minimumRepair = makeRepair(
+          'c',
+          'Rocker c',
+          c,
+          targetC,
+          `${delta >= 0 ? 'Increase' : 'Decrease'} rocker c from ${fmtLen(c)} to ${fmtLen(repaired)} ${unit} (${delta >= 0 ? '+' : ''}${fmtLen(delta)} ${unit}) so b + c > d + a and |b − c| < |d − a|.`
+        );
+      } else {
+        // 3) Fallback: shrink input crank a so a < min(b + c - d, d - |b - c|)
+        const aMax = Math.min(b + c - d, d - Math.abs(b - c));
+        if (aMax > margin * 2) {
+          const targetA = Math.max(aMax - margin, margin);
+          minimumRepair = makeRepair(
+            'a',
+            'Crank a',
+            a,
+            targetA,
+            `Shorten crank a from ${fmtLen(a)} to ${fmtLen(roundScaled(targetA))} ${unit} (${fmtLen(roundScaled(targetA) - a)} ${unit}) to restore full 360° crank rotation.`
+          );
+        }
       }
     }
 
@@ -148,22 +212,25 @@ export function computeMechanismAutopsy(type, params, thetaDeg, branch, reachabi
     const { r, L, offset = 0 } = params;
     const reqL = r + Math.abs(offset);
     const closureGap = Math.max(0, reqL - L);
-    const margin = Math.max(0.05, 0.04 * Math.max(r, L, 1));
-    const targetL = Number((reqL + margin).toFixed(2));
+    // Scale-relative margin: Math.max(r, L, 1) floored sub-unit mechanisms at
+    // scale 1, overshooting the repair by ~5x the mechanism's own size.
+    const scScale = Math.max(r, L, Math.abs(offset));
+    const margin = Math.max(1e-6, 0.04 * scScale);
+    const targetL = reqL + margin;
     const delta = targetL - L;
 
     return {
       needsRepair: true,
       closureGap,
-      gapLabel: `Connecting rod L (${L.toFixed(2)} ${unit}) is short of r + |e| (${reqL.toFixed(2)} ${unit}) by ${closureGap.toFixed(2)} ${unit}.`,
+      gapLabel: `Connecting rod L (${fmtLen(L)} ${unit}) is short of r + |e| (${fmtLen(reqL)} ${unit}) by ${fmtLen(closureGap)} ${unit}.`,
       nearestReachable,
       minimumRepair: {
         paramKey: 'L',
         paramLabel: 'Connecting Rod L',
         currentVal: L,
-        repairedVal: targetL,
-        delta,
-        explanation: `Lengthen connecting rod L from ${L.toFixed(2)} to ${targetL.toFixed(2)} ${unit} (+${delta.toFixed(2)} ${unit}) so L > r + |e|.`,
+        repairedVal: roundScaled(targetL),
+        delta: roundScaled(targetL) - L,
+        explanation: `Lengthen connecting rod L from ${fmtLen(L)} to ${fmtLen(roundScaled(targetL))} ${unit} (+${fmtLen(delta)} ${unit}) so L > r + |e|.`,
       },
     };
   }

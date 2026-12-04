@@ -54,6 +54,43 @@ export function degToRad(deg) {
   return (deg * Math.PI) / 180;
 }
 
+/**
+ * Builds reachable/blocked angular intervals from per-degree validity flags.
+ * Merges the wrap-around pair so an arc crossing 0°/360° is reported as ONE
+ * interval with a negative start (e.g. [-5, 6] means 355° → 6°).
+ */
+export function buildAngularIntervals(validFlags, samples) {
+  const segments = [];
+  let curStart = 0;
+  let curState = validFlags[0];
+  for (let i = 1; i <= samples; i++) {
+    const state = i < samples ? validFlags[i] : !curState;
+    if (state !== curState) {
+      segments.push({ state: curState, start: (curStart * 360) / samples, end: (i * 360) / samples });
+      curStart = i;
+      curState = state;
+    }
+  }
+  if (segments.length >= 2 && segments[0].state === segments[segments.length - 1].state) {
+    const last = segments.pop();
+    segments[0].start = last.start - 360;
+  }
+  const reachableIntervals = [];
+  const blockedIntervals = [];
+  for (const s of segments) (s.state ? reachableIntervals : blockedIntervals).push([s.start, s.end]);
+  return { reachableIntervals, blockedIntervals };
+}
+
+/**
+ * Formats one angular interval for diagnostics; makes wrap-around arcs explicit.
+ */
+export function formatDegInterval([s, e]) {
+  const f = (deg) => ((deg % 360) + 360) % 360;
+  return s < 0 || e > 360
+    ? `${f(s).toFixed(0)}°–${f(e).toFixed(0)}° (through 0°)`
+    : `${s.toFixed(0)}°–${e.toFixed(0)}°`;
+}
+
 export function isFinitePoint(p) {
   return Boolean(p && Number.isFinite(p.x) && Number.isFinite(p.y));
 }
@@ -76,7 +113,9 @@ export function intersectCircles(c1, r1, c2, r2, tol = 1e-9) {
   const dx = c2.x - c1.x;
   const dy = c2.y - c1.y;
   const d = Math.hypot(dx, dy);
-  const scaleRef = Math.max(1, r1, r2, d);
+  // Scale = largest characteristic length of the pair (no absolute floor:
+  // sub-unit mechanisms must keep tolerances proportional to their own scale)
+  const scaleRef = Math.max(r1, r2, d);
   const eps = tol * scaleRef;
 
   if (d <= eps) {
@@ -148,7 +187,8 @@ export function intersectCircleLine(c, r, linePoint, lineDir, tol = 1e-9) {
   const proj = rx * ux + ry * uy;
   // Signed perpendicular distance from line to circle center
   const perp = rx * (-uy) + ry * ux;
-  const scaleRef = Math.max(1, r, Math.abs(proj), Math.abs(perp));
+  // Scale-relative (no absolute floor) so sub-unit mechanisms keep proportional tolerances
+  const scaleRef = Math.max(r, Math.abs(proj), Math.abs(perp));
   const eps = tol * scaleRef;
 
   let disc = r * r - perp * perp;
