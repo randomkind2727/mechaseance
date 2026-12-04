@@ -3,8 +3,8 @@
 > **Honesty Rule:** This log strictly separates work executed by **Gemini (coordinator/auditor in offline sandbox)** from work executed in **real Kiro IDE / Kiro CLI** by the human developer. Never attribute Gemini-written code to Kiro.
 
 ## 1. Kiro Session Metadata (real session, 2026-12-04)
-- **Kiro Surface & Version:** `[FILL IN — e.g., Kiro IDE 1.x / Kiro CLI V3.x — enter what your IDE's About dialog shows]`
-- **Date / Account Verified:** **2026-12-04** / `[FILL IN — your account email/handle, only you can confirm it]`
+- **Kiro Surface & Version:** Kiro IDE **1.6.32** (VS Code base, macOS)
+- **Date / Account Verified:** **2026-12-04** / GitHub account **randomkind2727** (verified via `gh api user -q .login`)
 - **Specs Generated:** `.kiro/specs/mechaseance/{requirements,design,tasks}.md` (10 files under `.kiro/` total — see §3)
 - **Steering Files Activated:** `.kiro/steering/{product,numerical-correctness,accessibility-ux,honesty-scope}.md`
 - **Hooks Triggered (with real output):** PostFileSave hook `kinematics-on-save` fires on saves matching `src/engine/.*\.(m?js|ts)$` and runs `node tests/run_kinematics_tests.mjs`. The hook file was created mid-session and activates on the next session start; its command was executed for the engine edit of §4 with this **real output**:
