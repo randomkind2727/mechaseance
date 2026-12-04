@@ -23,7 +23,7 @@
   Exit Code: 0
   ```
   A `Stop` hook `oracle-before-stop` (`npm run test:all`) is also installed in `.kiro/hooks/`.
-- **Custom Agent Invoked:** `@kinematics-reviewer` (definition: `.kiro/agents/kinematics-reviewer.md`) — ran a full audit of `src/engine/fourBar.mjs`, `src/engine/sliderCrank.mjs`, `src/engine/autopsy.mjs` with 6 verified findings; fixes implemented and re-verified (§5). Fix commit: `b267ffb` (2026-12-04)
+- **Custom Agent Invoked:** `@kinematics-reviewer` (definition: `.kiro/agents/kinematics-reviewer.md`) — ran a full audit of `src/engine/fourBar.mjs`, `src/engine/sliderCrank.mjs`, `src/engine/autopsy.mjs` with 6 verified findings; fixes implemented and re-verified (§5). Fix commit: `d358813` (2026-12-04) — the diary is part of that commit, so the hash is recorded by the follow-up `docs:` commit that resolves the self-reference.
 - **MCP / Powers Used:** none (Playwright E2E + screenshots were run via local CLI, not Playwright MCP)
 
 ## 2. Verified Coordinator & Numerical Audit Log (Gemini — 2026-11-30)
@@ -95,5 +95,5 @@ All state transitions (SOLVED → BLOCKED → SOLVED → Piston) were asserted i
 
 ## 8. Repo State at Session End
 - Working tree: `src/engine/{geometry,fourBar,sliderCrank,autopsy}.mjs` + `src/ui/app.mjs` modified (audit fixes + one dead-binding lint fix); `.kiro/` (10 files), `playwright.config.mjs`, `.gitignore`, `package-lock.json`, `docs/screenshots/` new.
-- Committed as `b267ffb` — "fix: kinematics-reviewer audit fixes (F1-F6), .kiro/ artifacts, and verified E2E evidence" (25 files, +1,732/−105).
+- Committed as `d358813` — "fix: kinematics-reviewer audit fixes (F1-F6), .kiro/ artifacts, and verified E2E evidence" (25 files, +1,732/−105). (A commit cannot contain its own hash; `d358813` is stable and a one-line `docs:` follow-up records it here.)
 - `.kiro/` is tracked (not ignored); `.gitignore` ignores only `node_modules/`, `.DS_Store`, `test-results/`, `playwright-report/`.
