@@ -590,7 +590,12 @@ function renderInspector() {
   el.statTheta.textContent = `${state.thetaDeg.toFixed(1)}°`;
   el.btnPlayPause.textContent = state.playing ? 'Pause' : 'Play';
 
-  if (reach.fullRotation && !reach.isChangePoint) {
+  if (!reach) {
+    // Reachability not yet computed (e.g., during initial boot)
+    el.reachabilityBox.className = 'diag-box';
+    el.reachabilityTitle.textContent = 'Loading...';
+    el.reachabilityText.textContent = '';
+  } else if (reach.fullRotation && !reach.isChangePoint) {
     el.reachabilityBox.className = 'diag-box ok';
     el.reachabilityTitle.textContent = '✓ Full 360° Rotation Verified';
   } else if (reach.isChangePoint) {
