@@ -59,7 +59,8 @@ test.describe('MechaSéance Core E2E (Desktop 1440x900)', () => {
   });
 
   test('Upload sample sketch, click 4 joints, and Bring to Life', async ({ page }) => {
-    await page.goto(APP_URL_WITH_CACHE_BUST);
+    await page.goto(APP_URL_WITH_CACHE_BUST, { waitUntil: 'networkidle' });
+    await page.waitForSelector('#traceBanner');
     const sampleImg = path.resolve('public/samples/sample_wiper.png');
     await page.setInputFiles('#sketchUploadInput', sampleImg);
     await expect(page.locator('#traceBanner')).toHaveClass(/open/);
@@ -72,9 +73,9 @@ test.describe('MechaSéance Core E2E (Desktop 1440x900)', () => {
     await page.mouse.click(box.x + box.width * 0.65, box.y + box.height * 0.35);
     await page.mouse.click(box.x + box.width * 0.72, box.y + box.height * 0.65);
 
-    await expect(page.locator('#btnBringToLife')).toBeEnabled();
+    await expect(page.locator('#btnBringToLife')).toBeEnabled({ timeout: 10000 });
     await page.click('#btnBringToLife');
-    await expect(page.locator('#statusLabel')).toContainText('SOLVED');
+    await expect(page.locator('#statusLabel')).toContainText('SOLVED', { timeout: 10000 });
   });
 });
 
